@@ -1,87 +1,53 @@
 package Ejercicio1;
 
 import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.Semaphore;
 
 public class Principal {
+    public static void main(String[] args) throws InterruptedException {
 
-    static Cliente cliente1 = new Cliente("Alberto Perdandez", 2);
-    static Cliente cliente2 = new Cliente("Pablito Pablitez", 4);
-    static Cliente cliente3 = new Cliente("Antonela", 9);
-    static Cliente cliente4 = new Cliente("Ñakrias",1);
-    static Cliente cliente5 = new Cliente("Alberto Perdandez", 2);
-    static Cliente cliente6 = new Cliente("Pablito Pablitez", 4);
-    static Cliente cliente7 = new Cliente("Antonela", 9);
-    static Cliente cliente8 = new Cliente("Ñakrias",1);
-    static Cliente cliente9 = new Cliente("Ñakrias",1);
-    static Cliente cliente10 = new Cliente("Antonela", 9);
-    static Cliente cliente11 = new Cliente("Ñakrias",1);
-    static Cliente cliente12 = new Cliente("Ñakrias",1);
+        Concierto concierto = new Concierto(10);
 
-    static Concierto concierto = new Concierto(15, 0);
+        List<Cliente> cola1 = new ArrayList<>();
+        List<Cliente> cola2 = new ArrayList<>();
+        List<Cliente> cola3 = new ArrayList<>();
 
+        cola1.add(new Cliente("Ana", 3));
+        cola1.add(new Cliente("Luis", 2));
+        cola2.add(new Cliente("Marta", 4));
+        cola2.add(new Cliente("Pablo", 1));
+        cola3.add(new Cliente("Sara", 2));
+        cola3.add(new Cliente("Juan", 3));
 
-    static List<Cliente> colaClientesTaquilla1 = new ArrayList<>();
-    static List<Cliente> colaClientesTaquilla2 = new ArrayList<>();
-    static List<Cliente> colaClientesTaquilla3 = new ArrayList<>();
+        TaquillaRunnable t1 = new TaquillaRunnable("Taquilla Runnable", cola1, concierto);
+        TaquillaRunnable t2 = new TaquillaRunnable("Taquilla Lambda", cola2, concierto);
+        TaquillaRunnable t3 = new TaquillaRunnable("Taquilla Hilo", cola3, concierto);
 
-    static void main() {
-        Queue<String> pizzasTerminadas = new LinkedList<>();
-        final int CAPACIDAD_MAXIMA = 3;
+        Thread hilo1 = new Thread(t1); // Asi se hace con runnables
+        hilo1.setName("Hilo 1");
 
-        // SEMÁFOROS
-        // 1. Controla el espacio. Empieza con 3 permisos (hay 3 huecos).
-        Semaphore taquillaSemaforo = new Semaphore(CAPACIDAD_MAXIMA,true);
+        Runnable tarea2 = t2::atenderCola; // asi se hace con lambdas
+        Thread hilo2 = new Thread(tarea2, "Hilo 2");
 
-        // Un objeto extra para asegurar que nadie toque la lista a la vez (Mutex)
-        // Esto es necesario porque LinkedList no es Thread-Safe por sí misma
-        Object cerrojoTaquilla = new Object();
-
-        inicializarListas();
-
-        Taquilla taquilla1 = new Taquilla("Taquilla1",colaClientesTaquilla1,concierto);
-        Taquilla taquilla2 = new Taquilla("Taquilla2",colaClientesTaquilla2,concierto);
-        Taquilla taquilla3 = new Taquilla("Taquilla3",colaClientesTaquilla3,concierto);
-
-        Thread Cliente1Thread = new Thread(() -> {
-            int idPizza = 1;
-            while (true) {
-                try {
-                    // A. ¿Hay espacio para cocinar?
-                    // Si es 0, el pizzero se duerme esperando hueco.
-                    taquillaSemaforo.acquire();
+        Thread hilo3 = new Thread(new TaquillaHilo(t3), "Hilo 3");
 
 
+        hilo1.start();
+        hilo2.start();
+        hilo3.start();
 
-                } catch (InterruptedException e) {
-                    System.out.println(e.getMessage());
-                    System.out.println("El pizzero ha sido interrumpido.");
-                    Thread.currentThread().interrupt();
-                } finally {
-                    taquillaSemaforo.release();
+        hilo1.join();
+        hilo2.join();
+        hilo3.join();
 
-                }
-            }
-        });
-    }
-
-    private static void inicializarListas(){
-        colaClientesTaquilla1.add(cliente1);
-        colaClientesTaquilla1.add(cliente2);
-        colaClientesTaquilla1.add(cliente3);
-        colaClientesTaquilla1.add(cliente4);
-
-        colaClientesTaquilla2.add(cliente5);
-        colaClientesTaquilla2.add(cliente6);
-        colaClientesTaquilla2.add(cliente7);
-        colaClientesTaquilla2.add(cliente8);
-
-        colaClientesTaquilla3.add(cliente9);
-        colaClientesTaquilla3.add(cliente10);
-        colaClientesTaquilla3.add(cliente11);
-        colaClientesTaquilla3.add(cliente12);
+        System.out.println();
+        System.out.println("===== INFORME FINAL =====");
+        for (Entrada e : concierto.getEntradasVendidas()) {
+            System.out.println("Entrada " + e.getNumero()
+                    + " - " + e.getNombreCliente()
+                    + " - " + e.getTaquilla());
+        }
+        System.out.println("Total vendidas: " + concierto.getTotalEntradasVendidas());
+        System.out.println("Localidades restantes: " + concierto.getEspaciosLibres());
     }
 }
